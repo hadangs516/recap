@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>되새김 — 읽은 글을 내 문제로 바꾸는 복습 도구</title>
+<style>
+  :root{
+    --ink:#171a1f; --muted:#5f6b78; --line:#e2e6ea; --bg:#f7f9fa; --card:#fff;
+    --accent:#0f766e; --accent-2:#115e59; --warn:#b45309; --bad:#b91c1c; --good:#15803d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  header{background:#0e2f2c;color:#e9f5f3;padding:22px 20px 18px}
+  .wrap{max-width:980px;margin:0 auto;padding:0 18px}
+  header h1{margin:0 0 4px;font-size:24px;letter-spacing:-.4px}
+  header p{margin:0;font-size:14px;color:#b8d8d3}
+  main{padding:18px 0 70px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
+  .tabs button[aria-pressed="true"]{background:#0e2f2c;color:#fff;border-color:#0e2f2c}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:16px}
+  textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:11px;font:inherit;font-size:14px;background:#fcfdfd;resize:vertical}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;padding:8px 13px}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.primary:hover{background:var(--accent-2)}
+  button.ghost{background:#f1f6f5}
+  .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .qmeta{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:8px}
+  .prompt{font-size:17px;line-height:1.75;margin:0 0 14px}
+  .prompt b{color:var(--accent);letter-spacing:1px}
+  .opts{display:grid;gap:8px}
+  .opt{text-align:left;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px}
+  .opt:hover{border-color:#9fc7c1}
+  .opt.right{background:#e8f6ec;border-color:#8ed0a2}
+  .opt.wrong{background:#fdeceb;border-color:#e9a3a0}
+  .feedback{margin-top:12px;padding:11px 13px;border-radius:10px;font-size:14px;background:#f3f8f7;border:1px solid #d6e7e4}
+  .feedback.bad{background:#fdf3ef;border-color:#f0cbbd}
+  .feedback .why{color:var(--muted);font-size:13px;margin-top:6px}
+  .bar{height:8px;background:#e6ecef;border-radius:999px;overflow:hidden;margin:10px 0 4px}
+  .bar > i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:720px){.stats{grid-template-columns:repeat(2,1fr)}}
+  .stat{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfdfd}
+  .stat b{display:block;font-size:24px;line-height:1.2}
+  .stat span{font-size:12.5px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{text-align:left;border-bottom:1px solid var(--line);padding:8px 5px}
+  th{color:var(--muted);font-weight:600;font-size:12.5px}
+  .pill{display:inline-block;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}
+  .pill.due{background:#fdf0d9;color:#8a5200}
+  .pill.soon{background:#e7f0fb;color:#1e4e8c}
+  .pill.done{background:#e6f4ea;color:#166534}
+  .empty{padding:22px;text-align:center;color:var(--muted);font-size:14px}
+  footer{padding:26px 0;text-align:center;color:var(--muted);font-size:12.5px}
+  .kbd{font-family:ui-monospace,monospace;background:#eef3f4;border-radius:5px;padding:1px 5px;font-size:12px}
+  .panel[hidden]{display:none}
+  @media print{.tabs,button,footer{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>되새김 <span style="font-size:13px;font-weight:400;color:#8fc3bb">Recap</span></h1>
+    <p>읽은 글을 붙여 넣으면, 그 글에서 문제를 만들어 스스로 묻고 잊어버릴 때 다시 물어봅니다.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="tabs" role="tablist">
+    <button role="tab" aria-pressed="true" data-tab="make">글 넣기</button>
+    <button role="tab" aria-pressed="false" data-tab="quiz">문제 풀기</button>
+    <button role="tab" aria-pressed="false" data-tab="review">오늘 복습</button>
+    <button role="tab" aria-pressed="false" data-tab="stats">기록</button>
+  </div>
+
+  <section class="panel" id="panel-make">
+    <div class="card">
+      <h2>공부한 글을 붙여 넣으세요</h2>
+      <p class="muted">교과서 한 절, 강의 필기, 기사 어느 것이든 됩니다. 문장을 나누고, 그 글에서 중요한 문장과 낱말을 골라 빈칸 문제를 만듭니다.</p>
+      <textarea id="input" aria-label="공부한 글" placeholder="예: 광합성은 식물이 빛 에너지를 이용해 양분을 만드는 과정이다. ..."></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="primary" id="makeBtn">문제 만들기</button>
+        <button class="ghost" id="sampleBtn">예시 글로 해 보기</button>
+        <span class="muted" id="makeMsg"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>이 도구가 하는 일</h2>
+      <table>
+        <tr><th style="width:120px">1. 문장 나누기</th><td>마침표·물음표·줄바꿈으로 나누고, 너무 짧은 조각은 버립니다.</td></tr>
+        <tr><th>2. 중요도 매기기</th><td>문장 안 낱말의 TF-IDF 합을 길이로 나눠 점수를 냅니다. 첫 문장, 숫자가 있는 문장, 원인·결과를 말하는 문장에 가중치를 줍니다.</td></tr>
+        <tr><th>3. 빈칸 만들기</th><td>그 문장에서 여러 번 나온 낱말을 정답으로 삼아 한 곳만 비웁니다. 보기는 길이가 비슷한 다른 낱말로 채웁니다.</td></tr>
+        <tr><th>4. 복습 예약</th><td>맞히면 간격이 1일 → 3일 → 늘어나고, 틀리면 10분 뒤로 당깁니다(SM-2 변형).</td></tr>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-quiz" hidden>
+    <div class="card" id="quizCard">
+      <div class="qmeta"><span id="qCount"></span><span id="qDeck"></span></div>
+      <div class="bar"><i id="qBar"></i></div>
+      <div id="qBody"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-review" hidden>
+    <div class="card">
+      <h2>오늘 복습할 문제</h2>
+      <p class="muted">간격이 지난 문제만 나옵니다. 다 맞히면 내일 다시 만납니다.</p>
+      <div id="reviewBody"></div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="startReview">복습 시작</button></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-stats" hidden>
+    <div class="card">
+      <h2>기록</h2>
+      <div class="stats" id="statGrid"></div>
+      <p class="muted" style="margin-top:10px">기억 유지율은 문제마다 ‘마지막으로 본 뒤 지난 시간’으로 계산합니다(지수 망각 곡선). 숫자는 이 브라우저에만 저장됩니다.</p>
+    </div>
+    <div class="card">
+      <h2>문제 목록</h2>
+      <div id="deckTable"></div>
+    </div>
+    <div class="card">
+      <h2>내보내기·지우기</h2>
+      <div class="row">
+        <button id="exportBtn">JSON으로 내보내기</button>
+        <button class="ghost" id="wipeBtn">이 기기 기록 지우기</button>
+      </div>
+      <p class="muted" style="margin-top:8px">기록은 이 브라우저 안에만 있습니다. 서버로 보내지 않습니다.</p>
+    </div>
+  </section>
+</main>
+
+<footer>되새김 · 읽은 글을 문제로 바꾸는 복습 도구 · 기록은 이 브라우저에만 저장됩니다.</footer>
+
+<script src="engine.js"></script>
+<script>
+(function(){
+  var R = window.Recap;
+  var KEY = 'recap.deck.v1';
+  var state = load();
+  var quiz = null;
+  var $ = function(id){ return document.getElementById(id); };
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch(e){}
+    return { cards: [], decks: [], streak: { days: 0, last: null }, reviews: 0 };
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
+  }
+
+  var SAMPLE = '광합성은 식물이 빛 에너지를 이용해 양분을 만드는 과정이다. 식물은 잎의 엽록체에서 빛을 흡수한다. 엽록체 안의 엽록소가 빛 에너지를 화학 에너지로 바꾼다.\n' +
+    '광합성에는 이산화탄소와 물이 필요하다. 식물은 기공을 통해 이산화탄소를 받아들인다. 광합성의 결과로 산소와 포도당이 만들어진다.\n' +
+    '낮에는 광합성이 호흡보다 활발하지만 밤에는 광합성이 멈춘다. 그래서 밤에는 식물도 산소를 소비한다. 온도가 너무 높으면 기공이 닫혀 광합성 효율이 떨어진다.';
+
+  // --- 만들기 ------------------------------------------------------------
+  $('sampleBtn').onclick = function(){ $('input').value = SAMPLE; $('input').focus(); };
+  $('makeBtn').onclick = function(){
+    var text = $('input').value;
+    var qs = R.makeQuestions(text, { max: 8 });
+    if (qs.length < 2){ $('makeMsg').textContent = '문장이 너무 적습니다. 두세 문장 이상 붙여 넣어 주세요.'; return; }
+    var firstSentence = R.splitSentences(text)[0] || '내 글';
+    var deckName = firstSentence.replace('_____', '').slice(0, 20) + '…';
+    var now = Date.now();
+    var cards = qs.map(function(q, i){
+      return {
+        id: 'c' + now.toString(36) + i,
+        deck: deckName,
+        prompt: q.prompt, answer: q.answer, options: q.options, source: q.source,
+        ease: 2.5, reps: 0, interval: 0, dueAt: now, lastSeenAt: null
+      };
+    });
+    state.cards = state.cards.concat(cards);
+    state.decks.push({ name: deckName, size: cards.length, madeAt: now });
+    save();
+    $('makeMsg').textContent = cards.length + '문제를 만들었습니다. 바로 풀어 보세요.';
+    startQuiz(cards);
+  };
+
+  // --- 문제 풀기 ----------------------------------------------------------
+  function startQuiz(cards){
+    quiz = { queue: cards.slice(), i: 0, right: 0, wrong: 0 };
+    setTab('quiz');
+    renderQuiz();
+  }
+
+  function currentCard(){ return quiz && quiz.queue[quiz.i]; }
+
+  function renderQuiz(){
+    var card = currentCard();
+    var body = $('qBody');
+    if (!quiz || !card){
+      $('qCount').textContent = '';
+      $('qDeck').textContent = '';
+      $('qBar').style.width = '100%';
+      var done = quiz ? quiz.right + ' / ' + (quiz.right + quiz.wrong) : '';
+      body.innerHTML = '<div class="empty"><strong>이 묶음은 끝났습니다.</strong><div class="muted">정답 ' + (quiz ? quiz.right : 0) + '개, 오답 ' + (quiz ? quiz.wrong : 0) + '개. 틀린 문제는 10분 뒤 복습에 다시 나옵니다.</div></div>';
+      return;
+    }
+    $('qCount').textContent = (quiz.i + 1) + ' / ' + quiz.queue.length;
+    $('qDeck').textContent = card.deck;
+    $('qBar').style.width = Math.round((quiz.i / quiz.queue.length) * 100) + '%';
+    body.innerHTML = '<p class="prompt">' + escapeHtml(card.prompt).replace('_____', '<b>_____</b>') + '</p>' +
+      '<div class="opts">' + card.options.map(function(o){
+        return '<button class="opt" data-answer="' + escapeAttr(o) + '">' + escapeHtml(o) + '</button>';
+      }).join('') + '</div><div id="fb"></div>';
+    Array.prototype.forEach.call(document.querySelectorAll('.opt'), function(b){
+      b.onclick = function(){ answer(card, b.getAttribute('data-answer'), b); };
+    });
+  }
+
+  function answer(card, given, btn){
+    var res = R.checkAnswer(card, given);
+    var shown = Array.prototype.slice.call(document.querySelectorAll('.opt'));
+    shown.forEach(function(b){
+      if (b.getAttribute('data-answer') === card.answer) b.classList.add('right');
+      else if (b === btn && !res.correct) b.classList.add('wrong');
+      b.disabled = true;
+    });
+    var quality = res.correct ? 5 : (res.near ? 3 : 1);
+    var upd = R.review(card, quality, Date.now());
+    Object.assign(card, upd, { lastSeenAt: Date.now() });
+    state.reviews += 1;
+    if (res.correct) quiz.right += 1; else { quiz.wrong += 1; }
+    save();
+    var when = upd.interval ? upd.interval + '일 뒤' : '10분 뒤';
+    $('fb').innerHTML = '<div class="feedback ' + (res.correct ? '' : 'bad') + '">' +
+      (res.correct ? '<strong>맞았습니다.</strong> 다음 복습은 ' + when + '입니다.' :
+       res.near ? '<strong>거의 맞았습니다 — 철자를 확인하세요.</strong> 정답은 <b>' + escapeHtml(card.answer) + '</b>. 10분 뒤 다시 냅니다.' :
+       '<strong>틀렸습니다.</strong> 정답은 <b>' + escapeHtml(card.answer) + '</b>. 10분 뒤 다시 냅니다.') +
+      '<div class="why">' + escapeHtml(card.source) + '</div></div>' +
+      '<div class="row" style="margin-top:12px"><button class="primary" id="nextBtn">' + ((quiz.i + 1 < quiz.queue.length) ? '다음 문제' : '결과 보기') + '</button></div>';
+    $('nextBtn').onclick = function(){ quiz.i += 1; renderQuiz(); };
+  }
+
+  // --- 복습 --------------------------------------------------------------
+  function renderReview(){
+    var due = R.dueCards(state.cards, Date.now());
+    var body = $('reviewBody');
+    if (!state.cards.length){ body.innerHTML = '<div class="empty">아직 문제가 없습니다. <b>글 넣기</b>에서 시작하세요.</div>'; $('startReview').disabled = true; return; }
+    $('startReview').disabled = due.length === 0;
+    if (!due.length){
+      var next = state.cards.slice().sort(function(a,b){ return (a.dueAt||0)-(b.dueAt||0); })[0];
+      body.innerHTML = '<div class="empty">지금 복습할 문제가 없습니다.<div class="muted">다음 예정: ' + whenText(next && next.dueAt) + '</div></div>';
+      return;
+    }
+    body.innerHTML = '<table><tr><th>문제</th><th style="width:96px">묶음</th><th style="width:80px">상태</th></tr>' +
+      due.slice(0, 12).map(function(c){
+        return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td class="muted">' + escapeHtml(c.deck) + '</td><td><span class="pill due">오늘</span></td></tr>';
+      }).join('') + '</table>' +
+      (due.length > 12 ? '<p class="muted">외 ' + (due.length - 12) + '문제</p>' : '');
+  }
+  $('startReview').onclick = function(){ startQuiz(R.dueCards(state.cards, Date.now())); };
+
+  function whenText(ms){
+    if (!ms) return '—';
+    var d = Math.max(0, Math.round((ms - Date.now()) / 86400000));
+    if (ms - Date.now() < 60000) return '지금';
+    if (d === 0) return '오늘 안';
+    return d + '일 뒤';
+  }
+
+  // --- 기록 --------------------------------------------------------------
+  function renderStats(){
+    var s = R.stats(state.cards, Date.now());
+    $('statGrid').innerHTML =
+      '<div class="stat"><b>' + s.total + '</b><span>전체 문제</span></div>' +
+      '<div class="stat"><b>' + s.due + '</b><span>오늘 복습</span></div>' +
+      '<div class="stat"><b>' + (s.retention === null ? '—' : s.retention + '%') + '</b><span>기억 유지율</span></div>' +
+      '<div class="stat"><b>' + state.reviews + '</b><span>푼 횟수</span></div>';
+    var rows = state.cards.slice().sort(function(a,b){ return (a.dueAt||0)-(b.dueAt||0); }).map(function(c){
+      var due = !c.dueAt || c.dueAt <= Date.now();
+      return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td>' + escapeHtml(c.answer) + '</td><td>' + (c.reps ? c.interval + '일 간격' : '새 문제') + '</td><td><span class="pill ' + (due ? 'due' : 'soon') + '">' + whenText(c.dueAt) + '</span></td></tr>';
+    }).join('');
+    $('deckTable').innerHTML = rows ? '<table><tr><th>문제</th><th style="width:110px">정답</th><th style="width:90px">간격</th><th style="width:76px">다음</th></tr>' + rows + '</table>' : '<div class="empty">아직 문제가 없습니다.</div>';
+  }
+  $('exportBtn').onclick = function(){
+    var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'recap-' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+  };
+  $('wipeBtn').onclick = function(){
+    if (!confirm('이 기기에 저장된 문제와 기록을 지웁니다. 계속할까요?')) return;
+    state = { cards: [], decks: [], streak: { days: 0, last: null }, reviews: 0 };
+    save(); renderAll();
+  };
+
+  function escapeHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  function setTab(name){
+    Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-tab') === name));
+    });
+    ['make','quiz','review','stats'].forEach(function(k){ $('panel-' + k).hidden = (k !== name); });
+    if (name === 'review') renderReview();
+    if (name === 'stats') renderStats();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('.tabs button'), function(b){
+    b.onclick = function(){ setTab(b.getAttribute('data-tab')); };
+  });
+
+  function renderAll(){ renderReview(); renderStats(); renderQuiz(); }
+  renderAll();
+  window.__recap = { state: state, setTab: setTab, startQuiz: startQuiz };
+})();
+</script>
+</body>
+</html>
