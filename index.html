@@ -156,6 +156,9 @@
       el.innerHTML = EN ? el.getAttribute('data-en') : el.getAttribute('data-ko');
     });
     document.documentElement.lang = EN ? 'en' : 'ko';
+    document.title = EN ? 'Recap — turn what you read into questions you review'
+                        : '되새김 — 읽은 글을 내 문제로 바꾸는 복습 도구';
+    $('input').setAttribute('aria-label', T('공부한 글', 'Passage you studied'));
     $('langBtn').textContent = EN ? '한국어' : 'English';
     $('input').placeholder = T('예: 광합성은 식물이 빛 에너지를 이용해 양분을 만드는 과정이다. ...', 'e.g. Photosynthesis is the process by which plants use light energy to make glucose. ...');
   }
