@@ -29,7 +29,13 @@
     return out;
   }
 
-  var PARTICLES = ['입니다', '합니다', '에서', '에게', '으로', '보다', '까지', '부터', '처럼', '이며', '하고', '지만', '에는', '에도', '이나', '거나', '라고', '라는', '이다', '한다', '된다', '였다', '이며', '이고', '해서'];
+  var PARTICLES = ['이라는', '이라고', '이라', '이란', '에서는', '으로는', '으로서', '에게서', '와의', '과의', '입니다', '합니다', '에서', '에게', '으로', '로서', '보다', '까지', '부터', '처럼', '이며', '하고', '지만', '에는', '에도', '이나', '거나', '라고', '라는', '이다', '한다', '된다', '였다', '이고', '해서'];
+  // Endings that only ever sit on a noun. A word counts as a noun candidate only if the passage
+  // shows it at least once wearing one of these (or bare as a number like 1592년).
+  var NOMINAL = ['이라는', '이라고', '이라', '이란', '에서는', '으로는', '으로서', '에게서', '와의', '과의', '입니다', '에서', '에게', '으로', '로서', '보다', '까지', '부터', '처럼', '이며', '에는', '에도', '이나', '라는', '이다', '이고',
+    '이', '가', '은', '을', '를', '의', '에', '로', '와', '과', '도', '만'];
+  var EN_DET = ['the', 'a', 'an', 'of', 'in', 'on', 'by', 'through', 'with', 'from', 'for', 'into', 'this', 'these', 'its', 'their', 'our', 'his', 'her'];
+  var EN_STOP = ('the a an of to in on at by for with from and or but is are was were be been being as that this these those it its into than then so such which who whom what when where while also not no can may will would should could has have had do does did there their they them through about over under between during').split(' ');
   // Single-syllable particles are peeled off only when a real noun remains; verb endings are
   // filtered out later instead, because stripping 는 from 만드는 would leave a non-word.
   var ONE = ['이', '가', '은', '을', '를', '의', '에', '로', '와', '과', '도', '만'];
@@ -48,13 +54,31 @@
     return w;
   }
 
+  /** Same as stem(), plus whether what was peeled off is a noun-only ending. */
+  function stemInfo(word) {
+    var w = stem(word);
+    var tail = word.slice(w.length);
+    return { stem: w, nominal: tail !== '' && NOMINAL.indexOf(tail) >= 0 };
+  }
+
+  function kindOf(w) {
+    if (/^[0-9]+[가-힣a-z%]{0,2}$/.test(w)) return 'num';
+    if (/^[a-z]+$/.test(w)) return 'latin';
+    return 'hangul';
+  }
+
   function tokenize(sentence) {
     return String(sentence)
       .toLowerCase()
       .replace(/[^0-9a-z가-힣\s]/g, ' ')
       .split(/\s+/)
       .map(stem)
-      .filter(function (w) { return w.length >= 2 && STOP.indexOf(w) === -1; });
+      .filter(function (w) { return w.length >= 2 && STOP.indexOf(w) === -1 && EN_STOP.indexOf(w) === -1; });
+  }
+
+  /** Raw words of a sentence, lower-cased, before stemming. */
+  function rawWords(sentence) {
+    return String(sentence).toLowerCase().replace(/[^0-9a-z가-힣\s]/g, ' ').split(/\s+/).filter(Boolean);
   }
 
   /** Document frequency over the passage, then per-sentence TF-IDF sum. */
@@ -85,14 +109,28 @@
 
   /** Candidate answer terms: not stopwords, not too short, prefer words used more than once. */
   function candidateTerms(sentences) {
-    var count = {};
+    var count = {}, nounSeen = {};
     sentences.forEach(function (s) {
       tokenize(s).forEach(function (w) { count[w] = (count[w] || 0) + 1; });
+      var words = rawWords(s);
+      words.forEach(function (raw, i) {
+        var info = stemInfo(raw);
+        if (info.nominal) nounSeen[info.stem] = true;
+        // English has no particles; a word right after a determiner or preposition is a noun.
+        if (/^[a-z]+$/.test(raw) && i > 0 && EN_DET.indexOf(words[i - 1]) >= 0) nounSeen[raw] = true;
+      });
     });
     return Object.keys(count)
-      .filter(function (w) { return w.length >= 3 && !/(다|요|는|던|면|며)$/.test(w); })
+      .filter(function (w) {
+        var k = kindOf(w);
+        if (k === 'num') return /[0-9]/.test(w) && w.length >= 2;
+        if (k === 'latin') return w.length >= 4 && !/(ed|ing|ly)$/.test(w) && (nounSeen[w] || count[w] >= 2);
+        // Korean: must have appeared with a noun-only ending somewhere in the passage,
+        // so verb forms like 이끌고, 일정한, 활발하 never become answers.
+        return w.length >= 2 && nounSeen[w] && !/(다|요|는|던|면|며|하|고|서|게|지|여|아|어)$/.test(w);
+      })
       .sort(function (a, b) { return count[b] - count[a] || b.length - a.length || a.localeCompare(b); })
-      .map(function (w) { return { term: w, count: count[w] }; });
+      .map(function (w) { return { term: w, count: count[w], kind: kindOf(w) }; });
   }
 
   /** Replace the first occurrence of `term` with a blank, leaving any particle attached to it.
@@ -105,7 +143,7 @@
     for (var i = 0; i + needle.length <= hay.length; i++) {
       if (hay.substr(i, needle.length) !== needle) continue;
       var before = i === 0 ? '' : hay[i - 1];
-      if (!before || !/[0-9a-z가-힣]/.test(before)) { at = i; break; }
+      if (!before || !/[0-9a-z가-힣-]/.test(before)) { at = i; break; }
     }
     if (at < 0) return null;
     var answer = String(sentence).substr(at, needle.length);
@@ -130,11 +168,42 @@
     return prev[n];
   }
 
-  function pick(distractors, exclude, answer) {
-    var pool = distractors.filter(function (d) {
-      return d !== exclude && d !== answer && Math.abs(d.length - answer.length) <= 3;
-    });
-    return pool.slice(0, 3);
+  /**
+   * Three wrong options for one question. Same kind as the answer first (a year for a year,
+   * a noun for a noun), close in length, and taken from sentences near the source sentence so
+   * they belong to the same part of the topic. A per-answer rotation stops every question in a
+   * deck from showing the same three words.
+   */
+  function pick(cands, answer, near) {
+    var a = String(answer).toLowerCase();
+    var kind = kindOf(a);
+    var nearSet = near || {};
+    var pool = cands.filter(function (c) { return c.term.toLowerCase() !== a; })
+      .map(function (c) {
+        var score = 0;
+        if (c.kind === kind) score += 4;
+        var gap = Math.abs(c.term.length - a.length);
+        if (gap <= 2) score += 2; else if (gap > 3) score -= 3;   // length should not give it away
+        if (nearSet[c.term]) score += 2;
+        score += Math.min(c.count, 3) * 0.5;
+        return { term: c.term, score: score };
+      })
+      .sort(function (x, y) { return y.score - x.score || x.term.localeCompare(y.term); });
+    function rotate(list) {
+      return list.slice(0, 5).map(function (c) { return c.term; })
+        .sort(function (x, y) { return hash(x + a) - hash(y + a); });
+    }
+    var same = rotate(pool.filter(function (c) { return kindOf(c.term) === kind; }));
+    var other = rotate(pool.filter(function (c) { return kindOf(c.term) !== kind; }));
+    var out = same.concat(other).slice(0, 3);
+    if (kind === 'num' && out.length < 3) {
+      var m = a.match(/^([0-9]+)(.*)$/);
+      [5, -5, 10, -10, 1, -1, 3, -3].forEach(function (d) {
+        var v = (parseInt(m[1], 10) + d) + m[2];
+        if (out.length < 3 && v !== a && out.indexOf(v) < 0 && parseInt(m[1], 10) + d > 0) out.push(v);
+      });
+    }
+    return out;
   }
 
   /**
@@ -148,7 +217,9 @@
     var sentences = splitSentences(text);
     if (!sentences.length) return [];
     var ranked = sentenceScores(sentences);
-    var cands = candidateTerms(sentences).map(function (c) { return c.term; });
+    var candObjs = candidateTerms(sentences);
+    var cands = candObjs.map(function (c) { return c.term; });
+    var sentTerms = sentences.map(tokenize);
     var used = {};
     var questions = [];
     for (var i = 0; i < ranked.length && questions.length < max; i++) {
@@ -168,7 +239,15 @@
       }
       if (!built) continue;
       used[built.term] = true;
-      var options = pick(cands, built.answer, built.answer);
+      var near = {};
+      [sent.index - 2, sent.index - 1, sent.index + 1, sent.index + 2].forEach(function (k) {
+        (sentTerms[k] || []).forEach(function (t) { near[t] = true; });
+      });
+      var options = pick(candObjs, built.term, near);
+      if (options.length < 2) continue;              // not enough to make a fair choice
+      if (built.answer.toLowerCase() === built.term && built.answer !== built.term) {
+        options = options.map(function (o) { return o.charAt(0).toUpperCase() + o.slice(1); });
+      }
       var shuffled = options.concat([built.answer]);
       // Deterministic shuffle so a passage always yields the same question set.
       shuffled.sort(function (a, b) { return hash(a + built.answer) - hash(b + built.answer); });
@@ -206,7 +285,7 @@
       reps = 0; interval = 0; ease = Math.max(1.3, ease - 0.2);
       return { ease: round2(ease), reps: reps, interval: interval, dueAt: now + 10 * 60 * 1000, lastQuality: quality };
     }
-    ease = Math.max(1.3, ease + (quality === 5 ? 0.1 : quality === 4 ? 0.02 : -0.08));
+    ease = Math.min(2.6, Math.max(1.3, ease + (quality === 5 ? 0.1 : quality === 4 ? 0.02 : -0.08)));
     reps += 1;
     if (reps === 1) interval = 1;
     else if (reps === 2) interval = 3;
@@ -248,11 +327,12 @@
     return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
   }
 
-  function checkAnswer(card, given) {
+  function checkAnswer(card, given, mode) {
     var a = normalizeAnswer(given);
     var target = normalizeAnswer(card.answer);
     if (!a) return { correct: false, near: false };
     if (a === target) return { correct: true, near: false };
+    if (mode === 'choice') return { correct: false, near: false };   // a wrong button is a wrong answer
     var dist = editDistance(a, target);
     var near = dist <= Math.max(1, Math.floor(target.length / 4));
     return { correct: false, near: near, distance: dist };
@@ -269,6 +349,7 @@
     dueCards: dueCards,
     stats: stats,
     checkAnswer: checkAnswer,
-    editDistance: editDistance
+    editDistance: editDistance,
+    stemInfo: stemInfo
   };
 });

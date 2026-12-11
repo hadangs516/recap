@@ -65,36 +65,37 @@
 <header>
   <div class="wrap">
     <h1>되새김 <span style="font-size:13px;font-weight:400;color:#8fc3bb">Recap</span></h1>
-    <p>읽은 글을 붙여 넣으면, 그 글에서 문제를 만들어 스스로 묻고 잊어버릴 때 다시 물어봅니다.</p>
+    <p data-en="Paste what you just studied. Recap turns it into questions and asks them again right before you would forget.">읽은 글을 붙여 넣으면, 그 글에서 문제를 만들어 스스로 묻고 잊어버릴 때 다시 물어봅니다.</p>
+    <button class="ghost" id="langBtn" style="margin-top:8px;font-size:12px;padding:4px 10px">English</button>
   </div>
 </header>
 
 <main class="wrap">
   <div class="tabs" role="tablist">
-    <button role="tab" aria-pressed="true" data-tab="make">글 넣기</button>
-    <button role="tab" aria-pressed="false" data-tab="quiz">문제 풀기</button>
-    <button role="tab" aria-pressed="false" data-tab="review">오늘 복습</button>
-    <button role="tab" aria-pressed="false" data-tab="stats">기록</button>
+    <button role="tab" aria-pressed="true" data-tab="make" data-en="Paste">글 넣기</button>
+    <button role="tab" aria-pressed="false" data-tab="quiz" data-en="Quiz">문제 풀기</button>
+    <button role="tab" aria-pressed="false" data-tab="review" data-en="Due today">오늘 복습</button>
+    <button role="tab" aria-pressed="false" data-tab="stats" data-en="Progress">기록</button>
   </div>
 
   <section class="panel" id="panel-make">
     <div class="card">
-      <h2>공부한 글을 붙여 넣으세요</h2>
-      <p class="muted">교과서 한 절, 강의 필기, 기사 어느 것이든 됩니다. 문장을 나누고, 그 글에서 중요한 문장과 낱말을 골라 빈칸 문제를 만듭니다.</p>
+      <h2 data-en="Paste a passage you studied">공부한 글을 붙여 넣으세요</h2>
+      <p class="muted" data-en="A textbook section, lecture notes or an article. Recap splits it into sentences, picks the ones that carry the content, and blanks one key word in each.">교과서 한 절, 강의 필기, 기사 어느 것이든 됩니다. 문장을 나누고, 그 글에서 중요한 문장과 낱말을 골라 빈칸 문제를 만듭니다.</p>
       <textarea id="input" aria-label="공부한 글" placeholder="예: 광합성은 식물이 빛 에너지를 이용해 양분을 만드는 과정이다. ..."></textarea>
       <div class="row" style="margin-top:10px">
-        <button class="primary" id="makeBtn">문제 만들기</button>
-        <button class="ghost" id="sampleBtn">예시 글로 해 보기</button>
+        <button class="primary" id="makeBtn" data-en="Make questions">문제 만들기</button>
+        <button class="ghost" id="sampleBtn" data-en="Try a sample passage">예시 글로 해 보기</button>
         <span class="muted" id="makeMsg"></span>
       </div>
     </div>
     <div class="card">
-      <h2>이 도구가 하는 일</h2>
+      <h2 data-en="How it works">이 도구가 하는 일</h2>
       <table>
-        <tr><th style="width:120px">1. 문장 나누기</th><td>마침표·물음표·줄바꿈으로 나누고, 너무 짧은 조각은 버립니다.</td></tr>
-        <tr><th>2. 중요도 매기기</th><td>문장 안 낱말의 TF-IDF 합을 길이로 나눠 점수를 냅니다. 첫 문장, 숫자가 있는 문장, 원인·결과를 말하는 문장에 가중치를 줍니다.</td></tr>
-        <tr><th>3. 빈칸 만들기</th><td>그 문장에서 여러 번 나온 낱말을 정답으로 삼아 한 곳만 비웁니다. 보기는 길이가 비슷한 다른 낱말로 채웁니다.</td></tr>
-        <tr><th>4. 복습 예약</th><td>맞히면 간격이 1일 → 3일 → 늘어나고, 틀리면 10분 뒤로 당깁니다(SM-2 변형).</td></tr>
+        <tr><th style="width:120px" data-en="1. Split">1. 문장 나누기</th><td data-en="Split on punctuation and line breaks; very short fragments are dropped.">마침표·물음표·줄바꿈으로 나누고, 너무 짧은 조각은 버립니다.</td></tr>
+        <tr><th data-en="2. Rank">2. 중요도 매기기</th><td data-en="TF-IDF over the passage, divided by sentence length; the opening sentence, sentences with numbers and cause-or-definition sentences get extra weight.">문장 안 낱말의 TF-IDF 합을 길이로 나눠 점수를 냅니다. 첫 문장, 숫자가 있는 문장, 원인·결과를 말하는 문장에 가중치를 줍니다.</td></tr>
+        <tr><th data-en="3. Blank">3. 빈칸 만들기</th><td data-en="The answer is a noun the passage keeps returning to (a word that takes a noun ending such as 은·을·의 somewhere in the text), so verbs never become blanks. Wrong options are the same kind of word (a year for a year), similar in length, from the sentences around it.">글에서 되풀이되는 명사(어딘가에서 은·을·의 같은 조사가 붙은 낱말)만 정답으로 삼아, 동사·형용사는 빈칸이 되지 않습니다. 보기는 같은 종류(연도에는 연도), 비슷한 길이, 주변 문장의 낱말로 채웁니다.</td></tr>
+        <tr><th data-en="4. Schedule">4. 복습 예약</th><td data-en="Right answers move the card 1 day → 3 days → further; a miss brings it back in 10 minutes (an SM-2 variant).">맞히면 간격이 1일 → 3일 → 늘어나고, 틀리면 10분 뒤로 당깁니다(SM-2 변형).</td></tr>
       </table>
     </div>
   </section>
@@ -109,35 +110,35 @@
 
   <section class="panel" id="panel-review" hidden>
     <div class="card">
-      <h2>오늘 복습할 문제</h2>
-      <p class="muted">간격이 지난 문제만 나옵니다. 다 맞히면 내일 다시 만납니다.</p>
+      <h2 data-en="Due for review">오늘 복습할 문제</h2>
+      <p class="muted" data-en="Only cards whose interval has passed. Get them right and they come back later.">간격이 지난 문제만 나옵니다. 다 맞히면 내일 다시 만납니다.</p>
       <div id="reviewBody"></div>
-      <div class="row" style="margin-top:10px"><button class="primary" id="startReview">복습 시작</button></div>
+      <div class="row" style="margin-top:10px"><button class="primary" id="startReview" data-en="Start review">복습 시작</button></div>
     </div>
   </section>
 
   <section class="panel" id="panel-stats" hidden>
     <div class="card">
-      <h2>기록</h2>
+      <h2 data-en="Progress">기록</h2>
       <div class="stats" id="statGrid"></div>
-      <p class="muted" style="margin-top:10px">기억 유지율은 문제마다 ‘마지막으로 본 뒤 지난 시간’으로 계산합니다(지수 망각 곡선). 숫자는 이 브라우저에만 저장됩니다.</p>
+      <p class="muted" style="margin-top:10px" data-en="Retention is estimated per card from the time since you last saw it (an exponential forgetting curve). It stays in this browser.">기억 유지율은 문제마다 ‘마지막으로 본 뒤 지난 시간’으로 계산합니다(지수 망각 곡선). 숫자는 이 브라우저에만 저장됩니다.</p>
     </div>
     <div class="card">
-      <h2>문제 목록</h2>
+      <h2 data-en="All cards">문제 목록</h2>
       <div id="deckTable"></div>
     </div>
     <div class="card">
-      <h2>내보내기·지우기</h2>
+      <h2 data-en="Export or delete">내보내기·지우기</h2>
       <div class="row">
-        <button id="exportBtn">JSON으로 내보내기</button>
-        <button class="ghost" id="wipeBtn">이 기기 기록 지우기</button>
+        <button id="exportBtn" data-en="Export as JSON">JSON으로 내보내기</button>
+        <button class="ghost" id="wipeBtn" data-en="Delete everything on this device">이 기기 기록 지우기</button>
       </div>
-      <p class="muted" style="margin-top:8px">기록은 이 브라우저 안에만 있습니다. 서버로 보내지 않습니다.</p>
+      <p class="muted" style="margin-top:8px" data-en="Your deck never leaves this browser. Nothing is sent to a server.">기록은 이 브라우저 안에만 있습니다. 서버로 보내지 않습니다.</p>
     </div>
   </section>
 </main>
 
-<footer>되새김 · 읽은 글을 문제로 바꾸는 복습 도구 · 기록은 이 브라우저에만 저장됩니다.</footer>
+<footer data-en="Recap · turns what you read into questions · your deck stays in this browser.">되새김 · 읽은 글을 문제로 바꾸는 복습 도구 · 기록은 이 브라우저에만 저장됩니다.</footer>
 
 <script src="engine.js"></script>
 <script>
@@ -147,6 +148,17 @@
   var state = load();
   var quiz = null;
   var $ = function(id){ return document.getElementById(id); };
+  var EN = new URLSearchParams(location.search).get('lang') === 'en';
+  function T(ko, en){ return EN ? en : ko; }
+  function applyLang(){
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function(el){
+      if (!el.hasAttribute('data-ko')) el.setAttribute('data-ko', el.innerHTML);
+      el.innerHTML = EN ? el.getAttribute('data-en') : el.getAttribute('data-ko');
+    });
+    document.documentElement.lang = EN ? 'en' : 'ko';
+    $('langBtn').textContent = EN ? '한국어' : 'English';
+    $('input').placeholder = T('예: 광합성은 식물이 빛 에너지를 이용해 양분을 만드는 과정이다. ...', 'e.g. Photosynthesis is the process by which plants use light energy to make glucose. ...');
+  }
 
   function load(){
     try {
@@ -164,13 +176,23 @@
     '낮에는 광합성이 호흡보다 활발하지만 밤에는 광합성이 멈춘다. 그래서 밤에는 식물도 산소를 소비한다. 온도가 너무 높으면 기공이 닫혀 광합성 효율이 떨어진다.';
 
   // --- 만들기 ------------------------------------------------------------
-  $('sampleBtn').onclick = function(){ $('input').value = SAMPLE; $('input').focus(); };
+  var SAMPLE_EN = 'Photosynthesis is the process by which plants use light energy to make glucose. In the leaves, chlorophyll in the chloroplasts absorbs light.\n' +
+    'Plants take in carbon dioxide through the stomata and water through the roots. The products of photosynthesis are glucose and oxygen.\n' +
+    'In the day photosynthesis is faster than respiration, but at night photosynthesis stops. When the temperature is too high, the stomata close and the rate of photosynthesis falls.';
+  $('sampleBtn').onclick = function(){ $('input').value = EN ? SAMPLE_EN : SAMPLE; $('input').focus(); };
+  $('langBtn').onclick = function(){
+    EN = !EN;
+    var u = new URL(location.href);
+    if (EN) u.searchParams.set('lang', 'en'); else u.searchParams.delete('lang');
+    history.replaceState(null, '', u);
+    applyLang(); renderAll();
+  };
   $('makeBtn').onclick = function(){
     var text = $('input').value;
     var qs = R.makeQuestions(text, { max: 8 });
-    if (qs.length < 2){ $('makeMsg').textContent = '문장이 너무 적습니다. 두세 문장 이상 붙여 넣어 주세요.'; return; }
-    var firstSentence = R.splitSentences(text)[0] || '내 글';
-    var deckName = firstSentence.replace('_____', '').slice(0, 20) + '…';
+    if (qs.length < 2){ $('makeMsg').textContent = T('문장이 너무 적습니다. 두세 문장 이상 붙여 넣어 주세요.', 'Too few sentences to ask about. Paste at least two or three.'); return; }
+    var firstSentence = R.splitSentences(text)[0] || T('내 글', 'My passage');
+    var deckName = firstSentence.length > 20 ? firstSentence.slice(0, 20) + '…' : firstSentence;
     var now = Date.now();
     var cards = qs.map(function(q, i){
       return {
@@ -183,7 +205,7 @@
     state.cards = state.cards.concat(cards);
     state.decks.push({ name: deckName, size: cards.length, madeAt: now });
     save();
-    $('makeMsg').textContent = cards.length + '문제를 만들었습니다. 바로 풀어 보세요.';
+    $('makeMsg').textContent = T(cards.length + '문제를 만들었습니다. 바로 풀어 보세요.', cards.length + ' questions ready. Try them now.');
     startQuiz(cards);
   };
 
@@ -204,7 +226,7 @@
       $('qDeck').textContent = '';
       $('qBar').style.width = '100%';
       var done = quiz ? quiz.right + ' / ' + (quiz.right + quiz.wrong) : '';
-      body.innerHTML = '<div class="empty"><strong>이 묶음은 끝났습니다.</strong><div class="muted">정답 ' + (quiz ? quiz.right : 0) + '개, 오답 ' + (quiz ? quiz.wrong : 0) + '개. 틀린 문제는 10분 뒤 복습에 다시 나옵니다.</div></div>';
+      body.innerHTML = '<div class="empty"><strong>' + T('이 묶음은 끝났습니다.', 'This set is done.') + '</strong><div class="muted">' + T('정답 ' + (quiz ? quiz.right : 0) + '개, 오답 ' + (quiz ? quiz.wrong : 0) + '개. 틀린 문제는 10분 뒤 복습에 다시 나옵니다.', (quiz ? quiz.right : 0) + ' right, ' + (quiz ? quiz.wrong : 0) + ' wrong. Missed cards come back in 10 minutes.') + '</div></div>';
       return;
     }
     $('qCount').textContent = (quiz.i + 1) + ' / ' + quiz.queue.length;
@@ -220,26 +242,25 @@
   }
 
   function answer(card, given, btn){
-    var res = R.checkAnswer(card, given);
+    var res = R.checkAnswer(card, given, 'choice');
     var shown = Array.prototype.slice.call(document.querySelectorAll('.opt'));
     shown.forEach(function(b){
       if (b.getAttribute('data-answer') === card.answer) b.classList.add('right');
       else if (b === btn && !res.correct) b.classList.add('wrong');
       b.disabled = true;
     });
-    var quality = res.correct ? 5 : (res.near ? 3 : 1);
+    var quality = res.correct ? 5 : 1;
     var upd = R.review(card, quality, Date.now());
     Object.assign(card, upd, { lastSeenAt: Date.now() });
     state.reviews += 1;
     if (res.correct) quiz.right += 1; else { quiz.wrong += 1; }
     save();
-    var when = upd.interval ? upd.interval + '일 뒤' : '10분 뒤';
+    var when = upd.interval ? T(upd.interval + '일 뒤', 'in ' + upd.interval + (upd.interval === 1 ? ' day' : ' days')) : T('10분 뒤', 'in 10 minutes');
     $('fb').innerHTML = '<div class="feedback ' + (res.correct ? '' : 'bad') + '">' +
-      (res.correct ? '<strong>맞았습니다.</strong> 다음 복습은 ' + when + '입니다.' :
-       res.near ? '<strong>거의 맞았습니다 — 철자를 확인하세요.</strong> 정답은 <b>' + escapeHtml(card.answer) + '</b>. 10분 뒤 다시 냅니다.' :
-       '<strong>틀렸습니다.</strong> 정답은 <b>' + escapeHtml(card.answer) + '</b>. 10분 뒤 다시 냅니다.') +
+      (res.correct ? T('<strong>맞았습니다.</strong> 다음 복습은 ' + when + '입니다.', '<strong>Right.</strong> Next review ' + when + '.') :
+       T('<strong>틀렸습니다.</strong> 정답은 <b>' + escapeHtml(card.answer) + '</b>. 10분 뒤 다시 냅니다.', '<strong>Not quite.</strong> The answer is <b>' + escapeHtml(card.answer) + '</b>. It comes back in 10 minutes.')) +
       '<div class="why">' + escapeHtml(card.source) + '</div></div>' +
-      '<div class="row" style="margin-top:12px"><button class="primary" id="nextBtn">' + ((quiz.i + 1 < quiz.queue.length) ? '다음 문제' : '결과 보기') + '</button></div>';
+      '<div class="row" style="margin-top:12px"><button class="primary" id="nextBtn">' + ((quiz.i + 1 < quiz.queue.length) ? T('다음 문제', 'Next') : T('결과 보기', 'See result')) + '</button></div>';
     $('nextBtn').onclick = function(){ quiz.i += 1; renderQuiz(); };
   }
 
@@ -247,42 +268,42 @@
   function renderReview(){
     var due = R.dueCards(state.cards, Date.now());
     var body = $('reviewBody');
-    if (!state.cards.length){ body.innerHTML = '<div class="empty">아직 문제가 없습니다. <b>글 넣기</b>에서 시작하세요.</div>'; $('startReview').disabled = true; return; }
+    if (!state.cards.length){ body.innerHTML = '<div class="empty">' + T('아직 문제가 없습니다. <b>글 넣기</b>에서 시작하세요.', 'No cards yet. Start in <b>Paste</b>.') + '</div>'; $('startReview').disabled = true; return; }
     $('startReview').disabled = due.length === 0;
     if (!due.length){
       var next = state.cards.slice().sort(function(a,b){ return (a.dueAt||0)-(b.dueAt||0); })[0];
-      body.innerHTML = '<div class="empty">지금 복습할 문제가 없습니다.<div class="muted">다음 예정: ' + whenText(next && next.dueAt) + '</div></div>';
+      body.innerHTML = '<div class="empty">' + T('지금 복습할 문제가 없습니다.', 'Nothing is due right now.') + '<div class="muted">' + T('다음 예정: ', 'Next: ') + whenText(next && next.dueAt) + '</div></div>';
       return;
     }
-    body.innerHTML = '<table><tr><th>문제</th><th style="width:96px">묶음</th><th style="width:80px">상태</th></tr>' +
+    body.innerHTML = '<table><tr><th>' + T('문제', 'Question') + '</th><th style="width:96px">' + T('묶음', 'Set') + '</th><th style="width:80px">' + T('상태', 'Status') + '</th></tr>' +
       due.slice(0, 12).map(function(c){
-        return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td class="muted">' + escapeHtml(c.deck) + '</td><td><span class="pill due">오늘</span></td></tr>';
+        return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td class="muted">' + escapeHtml(c.deck) + '</td><td><span class="pill due">' + T('오늘', 'Today') + '</span></td></tr>';
       }).join('') + '</table>' +
-      (due.length > 12 ? '<p class="muted">외 ' + (due.length - 12) + '문제</p>' : '');
+      (due.length > 12 ? '<p class="muted">' + T('외 ' + (due.length - 12) + '문제', 'and ' + (due.length - 12) + ' more') + '</p>' : '');
   }
   $('startReview').onclick = function(){ startQuiz(R.dueCards(state.cards, Date.now())); };
 
   function whenText(ms){
     if (!ms) return '—';
     var d = Math.max(0, Math.round((ms - Date.now()) / 86400000));
-    if (ms - Date.now() < 60000) return '지금';
-    if (d === 0) return '오늘 안';
-    return d + '일 뒤';
+    if (ms - Date.now() < 60000) return T('지금', 'now');
+    if (d === 0) return T('오늘 안', 'today');
+    return T(d + '일 뒤', 'in ' + d + (d === 1 ? ' day' : ' days'));
   }
 
   // --- 기록 --------------------------------------------------------------
   function renderStats(){
     var s = R.stats(state.cards, Date.now());
     $('statGrid').innerHTML =
-      '<div class="stat"><b>' + s.total + '</b><span>전체 문제</span></div>' +
-      '<div class="stat"><b>' + s.due + '</b><span>오늘 복습</span></div>' +
-      '<div class="stat"><b>' + (s.retention === null ? '—' : s.retention + '%') + '</b><span>기억 유지율</span></div>' +
-      '<div class="stat"><b>' + state.reviews + '</b><span>푼 횟수</span></div>';
+      '<div class="stat"><b>' + s.total + '</b><span>' + T('전체 문제', 'Cards') + '</span></div>' +
+      '<div class="stat"><b>' + s.due + '</b><span>' + T('오늘 복습', 'Due today') + '</span></div>' +
+      '<div class="stat"><b>' + (s.retention === null ? '—' : s.retention + '%') + '</b><span>' + T('기억 유지율', 'Est. retention') + '</span></div>' +
+      '<div class="stat"><b>' + state.reviews + '</b><span>' + T('푼 횟수', 'Answers') + '</span></div>';
     var rows = state.cards.slice().sort(function(a,b){ return (a.dueAt||0)-(b.dueAt||0); }).map(function(c){
       var due = !c.dueAt || c.dueAt <= Date.now();
-      return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td>' + escapeHtml(c.answer) + '</td><td>' + (c.reps ? c.interval + '일 간격' : '새 문제') + '</td><td><span class="pill ' + (due ? 'due' : 'soon') + '">' + whenText(c.dueAt) + '</span></td></tr>';
+      return '<tr><td>' + escapeHtml(c.prompt).replace('_____','<b>_____</b>') + '</td><td>' + escapeHtml(c.answer) + '</td><td>' + (c.reps ? T(c.interval + '일 간격', c.interval + '-day gap') : T('새 문제', 'new')) + '</td><td><span class="pill ' + (due ? 'due' : 'soon') + '">' + whenText(c.dueAt) + '</span></td></tr>';
     }).join('');
-    $('deckTable').innerHTML = rows ? '<table><tr><th>문제</th><th style="width:110px">정답</th><th style="width:90px">간격</th><th style="width:76px">다음</th></tr>' + rows + '</table>' : '<div class="empty">아직 문제가 없습니다.</div>';
+    $('deckTable').innerHTML = rows ? '<table><tr><th>' + T('문제', 'Question') + '</th><th style="width:110px">' + T('정답', 'Answer') + '</th><th style="width:90px">' + T('간격', 'Gap') + '</th><th style="width:76px">' + T('다음', 'Next') + '</th></tr>' + rows + '</table>' : '<div class="empty">' + T('아직 문제가 없습니다.', 'No cards yet.') + '</div>';
   }
   $('exportBtn').onclick = function(){
     var blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
@@ -292,7 +313,7 @@
     a.click();
   };
   $('wipeBtn').onclick = function(){
-    if (!confirm('이 기기에 저장된 문제와 기록을 지웁니다. 계속할까요?')) return;
+    if (!confirm(T('이 기기에 저장된 문제와 기록을 지웁니다. 계속할까요?', 'This deletes every card and record saved on this device. Continue?'))) return;
     state = { cards: [], decks: [], streak: { days: 0, last: null }, reviews: 0 };
     save(); renderAll();
   };
@@ -313,9 +334,16 @@
   });
 
   function renderAll(){ renderReview(); renderStats(); renderQuiz(); }
+  applyLang();
   renderAll();
   window.__recap = { state: state, setTab: setTab, startQuiz: startQuiz };
 })();
+</script>
+<script>
+  // Offline: after the first visit the page, engine and saved deck all work with no network.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
 </script>
 </body>
 </html>

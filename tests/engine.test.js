@@ -114,4 +114,49 @@ test('typo inside a quarter of the answer counts as near', () => {
   assert.equal(R.checkAnswer({ answer: '광합성' }, '호흡').near, false);
 });
 
+const HISTORY = '임진왜란은 1592년 일본이 조선을 침략하면서 시작되었다. 전쟁 초기에 조선군은 한양을 빼앗기고 북쪽으로 후퇴하였다. 이순신은 수군을 이끌고 한산도 대첩에서 일본 수군을 크게 물리쳤다. 수군의 승리로 일본군은 바다를 통한 보급에 어려움을 겪었다. 각 지역에서는 의병이 일어나 일본군과 싸웠다. 명나라의 지원군이 도착하면서 전세가 바뀌었다. 1597년 일본은 다시 침략하였는데 이를 정유재란이라 한다. 전쟁은 1598년 도요토미 히데요시가 죽으면서 끝났다.';
+const ECON = '수요는 소비자가 일정한 가격에 사려고 하는 상품의 양이다. 가격이 오르면 수요량은 줄어들고 가격이 내리면 수요량은 늘어난다. 이것을 수요의 법칙이라고 한다. 공급은 생산자가 일정한 가격에 팔려고 하는 상품의 양이다. 가격이 오르면 공급량은 늘어난다.';
+
+test('verbs and adjectives never become answers or options', () => {
+  const bad = /(고|서|면서|하|한|어|아|는데|이라)$/;
+  [SAMPLE, HISTORY, ECON].forEach(t => {
+    R.makeQuestions(t, { max: 8 }).forEach(q => {
+      assert.ok(!bad.test(q.answer), 'answer ' + q.answer);
+      q.options.forEach(o => assert.ok(!['이끌고', '빼앗기고', '일정한', '활발하', '줄어들고', '침략하였는데'].includes(o), 'option ' + o));
+    });
+  });
+});
+
+test('a year is answered among years, and decks do not reuse one option set', () => {
+  const qs = R.makeQuestions(HISTORY, { max: 8 });
+  const yq = qs.find(q => /^[0-9]{4}년$/.test(q.answer));
+  assert.ok(yq, 'some question asks for a year');
+  assert.ok(yq.options.filter(o => /^[0-9]{4}년$/.test(o)).length >= 3, yq.options.join(','));
+  const sets = new Set(qs.map(q => q.options.filter(o => o !== q.answer).sort().join('|')));
+  assert.ok(sets.size >= Math.ceil(qs.length / 2), 'distinct distractor sets: ' + sets.size);
+});
+
+test('English text: no function words, no case-only duplicate options', () => {
+  const qs = R.makeQuestions('Photosynthesis is the process by which plants use light energy to make glucose. Chlorophyll in the chloroplasts absorbs light. Plants take in carbon dioxide through the stomata. Oxygen is released as a by-product of photosynthesis.', { max: 8 });
+  assert.ok(qs.length >= 2);
+  qs.forEach(q => {
+    assert.ok(!['the', 'is', 'released', 'by'].includes(q.answer.toLowerCase()), q.answer);
+    const low = q.options.map(o => o.toLowerCase());
+    assert.equal(new Set(low).size, low.length, q.options.join(','));
+  });
+});
+
+test('clicking a wrong option is a miss, even if it is one letter off', () => {
+  const r = R.checkAnswer({ answer: '1597년' }, '1598년', 'choice');
+  assert.equal(r.correct, false);
+  assert.equal(r.near, false);
+  assert.equal(R.review({ ease: 2.5, reps: 2, interval: 3 }, 1, 0).interval, 0);
+});
+
+test('ease stays inside 1.3–2.6 however many easy answers', () => {
+  let c = { ease: 2.5, reps: 0, interval: 0 };
+  for (let i = 0; i < 12; i++) c = Object.assign(c, R.review(c, 5, 0));
+  assert.ok(c.ease <= 2.6, 'ease ' + c.ease);
+});
+
 console.log('\n' + n + ' tests passed');
